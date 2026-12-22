@@ -52,6 +52,20 @@ main{width:min(96vw,88svh,880px);--gold:#ffbd55}header{margin:1.5cqw 0}header sp
 #keys .pad button:not(#ok){background:none;box-shadow:none;color:#ccc}#keys #half{grid-column:span 2;font-size:1.9cqw}
 #keys #menu,#keys #half{color:var(--gold)}#hint{font-size:clamp(11px,1.7cqw,16px);color:#bbb;text-align:center;margin:1.6cqw 0;min-height:1.5em}
 @media(max-width:540px){#keys{padding:3cqw 1cqw;gap:2cqw;grid-template-columns:1fr 26% 1fr}#keys button,#keys #half{min-height:8.5cqw;font-size:2.4cqw}.group{gap:2cqw 1cqw}#keys .wheel button{min-height:7cqw}.wheel span{font-size:2.3cqw}}
+
+#screen:has(#page:not([hidden])){touch-action:pan-y}
+.scroller{overflow-y:auto;flex:1;min-height:0;scrollbar-width:thin;scrollbar-color:#666 #111;overscroll-behavior:contain}
+.scroller .item{width:92%;font-size:2.8cqw}.scroller .item em{font-size:2.5cqw}
+.stock article{display:flex;flex-direction:column;min-width:0}.stock .scroller .item{width:100%}
+.head{flex-shrink:0}.head small{color:#aaa}.item{position:relative}#page .item.sel:before{left:-2cqw}
+#page .matrix{display:grid;grid-template-columns:repeat(4,1fr);flex:1;margin:1cqw 2.5cqw 2.5cqw}
+.matrix button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6cqw;font-size:2.4cqw;min-width:0;color:#bbb}
+.matrix button strong{font-size:2.85cqw;font-weight:500;color:white;max-width:94%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.matrix button.sel{background:#211e18;box-shadow:inset 0 -.32cqw var(--gold)}.matrix button.sel strong{color:var(--gold)}
+#keys #menu{grid-column:auto}#keys #drive{font-size:1.9cqw}
+.native{margin:auto 7cqw;line-height:1.9;color:#bbb;font-size:2.75cqw}.native strong{color:#fff;font-size:3.8cqw;font-weight:400}
+.native a{color:var(--gold);text-decoration:none}
+#status{position:absolute;top:3%;left:3%;font-size:2.45cqw;text-shadow:0 1px 4px black;color:white;pointer-events:none}
 </style>
 <main>
 <header><b>Z 30</b><span id="mode">实时取景</span><button id="demo">示例</button><label for="file">本地照片</label><input id="file" type="file" accept="image/*" hidden><button id="cam">开启摄像头</button></header>
@@ -60,12 +74,12 @@ main{width:min(96vw,88svh,880px);--gold:#ffbd55}header{margin:1.5cqw 0}header sp
 <div id="grid" hidden></div><div class="shade"></div><div id="focus" hidden></div>
 <div id="rail"><div id="list" aria-live="polite"></div></div>
 <div id="info"><button id="trigger"></button><div>ƒ/2.8　　 1/250　　 ISO 200</div></div>
-<div id="page" hidden></div><div id="toast" hidden></div>
+<div id="status"></div><div id="page" hidden></div><div id="toast" hidden></div>
 </section>
 <div id="keys">
 <div class="group">
 <div class="wheel" data-wheel="rear"><button data-k="rear-" aria-label="后拨轮减">‹</button><span>后拨轮</span><button data-k="rear+" aria-label="后拨轮加">›</button></div>
-<button id="menu" title="短按打开极简菜单，长按 0.6 秒进入原厂菜单">MENU</button><button data-k="i">i</button>
+<button id="menu" title="短按打开极简菜单，长按 0.6 秒进入原厂菜单">MENU</button><button id="drive" data-k="drive" title="释放模式 / 自拍 · R">连拍</button><button data-k="i">i</button>
 <button data-k="fn" id="fn">Fn1</button><button data-k="fn2">Fn2</button><button id="disp" data-k="disp">DISP</button>
 </div>
 <div class="pad"><button style="grid-column:2" data-k="up" aria-label="上">▲</button><button style="grid-column:1" data-k="left" aria-label="左">◀</button><button data-k="ok" id="ok">OK</button><button data-k="right" aria-label="右">▶</button><button style="grid-column:2" data-k="down" aria-label="下">▼</button></div>
@@ -114,7 +128,7 @@ function apply(){
 }
 function visible(open){
  clearTimeout(timer);rail.classList.toggle('open',open);
- $('info').hidden=box.querySelector('.shade').hidden=open||clean;
+ $('status').hidden=$('info').hidden=box.querySelector('.shade').hidden=open||clean;
  if(open){$('focus').hidden=true;timer=setTimeout(()=>{if(!drag)visible(false)},1800)}
 }
 function step(d){index=Math.max(0,Math.min(films.length-1,index+d));apply();visible(true)}
@@ -174,13 +188,58 @@ const options={
  'Fn2 按钮':['对焦模式','白平衡','构图线'],'照片减轻闪烁':['关闭','开启']
 };
 const values={'光圈':2,'快门':3,ISO:1,'曝光补偿':3,'滤镜强度':3,'亮度':1};
+
+const off=['关闭','开启'];
+Object.assign(options,{
+ '释放模式':['单张','低速连拍','高速连拍','高速连拍（延长）','自拍'],
+ '低速连拍速度':['1 幅/秒','2 幅/秒','3 幅/秒','4 幅/秒'],
+ '自拍延迟':['2 秒','5 秒','10 秒','20 秒'],'自拍张数':Array.from({length:9},(_,i)=>i+1+' 张'),'自拍间隔':['0.5 秒','1 秒','2 秒','3 秒'],
+ '白平衡':['自动','自然光自动适应','晴天','阴天','背阴','白炽灯','荧光灯','闪光灯','选择色温','手动预设'],
+ '自动白平衡':['保持白色','保持总体氛围','保留暖色调颜色'],'荧光灯类型':['冷白色','昼白色','白昼'],
+ '预设槽位':['d-1','d-2','d-3','d-4','d-5','d-6'],'色温':Array.from({length:76},(_,i)=>2500+i*100+' K'),
+ '测光':['矩阵测光','中央重点测光','点测光','亮部重点测光'],
+ '图像品质':['RAW + JPEG 精细','RAW + JPEG 标准','RAW + JPEG 基本','RAW','JPEG 精细','JPEG 标准','JPEG 基本'],
+ '选择图像区域':['DX','1:1','16:9'],'图像尺寸':['大','中','小'],'RAW录制':['12 位','14 位'],'色空间':['sRGB','Adobe RGB'],
+ '自动 ISO':off,'最高感光度':['1600','3200','6400','12800','25600','51200'],'最小快门速度':['自动','1/30','1/60','1/125','1/250','1/500'],
+ '设定优化校准':['标准','自动','自然','鲜艳','单色','人像','风景','平面'],
+ '动态D-Lighting':['关闭','自动','极高','高','标准','低'],'高ISO降噪':['标准','高','低','关闭'],'暗角控制':['标准','高','低','关闭'],
+ '长时间曝光降噪':off,'衍射补偿':off,'自动失真控制':off,'闪烁消减拍摄':off,
+ '闪光模式':['补充闪光','防红眼','慢同步','后帘同步','闪光灯关闭'],'闪光补偿':['−3','−2','−1','0','+1'],
+ '减震':['标准','运动','关闭'],'对焦模式':['AF-A','AF-S','AF-C','MF'],
+ 'AF区域模式':['自动区域AF','自动区域AF（人物）','自动区域AF（动物）','微点AF','单点AF','动态区域AF','宽区域AF（S）','宽区域AF（L）','宽区域AF（L-人物）','宽区域AF（L-动物）'],
+ '画面尺寸/帧频':['4K 30p','4K 25p','4K 24p','1080 120p','1080 100p','1080 60p','1080 50p','1080 30p','1080 25p','1080 24p'],
+ '视频品质':['高品质','标准'],'视频文件类型':['MOV','MP4'],'电子减震':off,'降低风噪':off,'衰减器':off,
+ '闪烁消减':['自动','50 Hz','60 Hz'],'频响':['宽范围','音域范围'],'麦克风灵敏度':['自动','手动','关闭'],
+ '视频对焦模式':['AF-F','AF-S','AF-C','MF'],'视频白平衡':['与照片设定相同',...['自动','自然光自动适应','晴天','阴天','背阴','白炽灯','荧光灯','选择色温','手动预设']],
+ 'Fn2 按钮':['对焦模式','白平衡','构图线','释放模式','测光','AF区域模式']
+});
+Object.assign(values,{'低速连拍速度':2,'自拍延迟':2,'自动白平衡':1,'色温':27,'对焦模式':1,'闪光补偿':3,'最高感光度':3});
 const categories=['拍摄设置','胶片色彩','对焦设置','显示设置','图像效果','系统设置'];
 const groups=[
- ['图像品质','释放模式','ISO','曝光补偿','静音拍摄'],
- ['胶片选择','滤镜强度','白平衡'],['对焦模式','AF 区域','眼部侦测'],
- ['构图线','取景信息','亮度'],['颗粒','柔焦','日期水印'],['快门声音','待机时间','Fn2 按钮']];
+ ['释放模式','白平衡','测光','ISO感光度设定','曝光补偿','画质与尺寸','闪光设置','静音拍摄','闪烁消减拍摄','高级拍摄','视频拍摄菜单'],
+ ['胶片选择','滤镜强度','白平衡','设定优化校准','色空间','动态D-Lighting'],
+ ['对焦模式','AF区域模式','减震','焦距变化拍摄'],
+ ['构图线','取景信息','亮度'],['颗粒','柔焦','日期水印','高ISO降噪','长时间曝光降噪','暗角控制','衍射补偿','自动失真控制'],
+ ['快门声音','待机时间','Fn2 按钮','Wi-Fi连接','照片拍摄菜单','视频拍摄菜单','固件版本']];
 const tabs=['播放菜单','照片拍摄菜单','视频拍摄菜单','自定义设定菜单','设定菜单','润饰菜单','我的菜单'];
-const rows=[['图像查看','旋转至竖直方向'],['图像品质','ISO','白平衡','对焦模式','AF 区域','静音拍摄','照片减轻闪烁'],['画面尺寸','麦克风'],['Fn2 按钮','构图线'],['亮度','待机时间','快门声音','固件版本'],['裁切','调整尺寸'],['白平衡','图像品质','ISO']];
+const photo='重设照片拍摄菜单 存储文件夹 文件命名 选择图像区域 图像品质 图像尺寸 RAW录制 ISO感光度设定 白平衡 设定优化校准 管理优化校准 色空间 动态D-Lighting 长时间曝光降噪 高ISO降噪 暗角控制 衍射补偿 自动失真控制 闪烁消减拍摄 测光 闪光控制 闪光模式 闪光补偿 释放模式 对焦模式 AF区域模式 减震 自动包围 多重曝光 HDR 间隔拍摄 延时摄影视频 焦距变化拍摄 静音拍摄'.split(' ');
+const movie='重设视频拍摄菜单 文件命名 画面尺寸/帧频 视频品质 视频文件类型 ISO感光度设定 视频白平衡 设定优化校准 管理优化校准 动态D-Lighting 高ISO降噪 暗角控制 衍射补偿 自动失真控制 闪烁消减 测光 释放模式（保存帧） 视频对焦模式 AF区域模式 减震 电子减震 麦克风灵敏度 衰减器 频响 降低风噪 时间码'.split(' ');
+const rows=[['图像查看','旋转至竖直方向'],photo,movie,['Fn2 按钮','构图线','自拍设置'],['亮度','待机时间','快门声音','Wi-Fi连接','固件版本'],['裁切','调整尺寸'],['白平衡','图像品质','ISO']];
+const sections={'ISO感光度设定':['ISO','自动 ISO','最高感光度','最小快门速度'],'自拍设置':['自拍延迟','自拍张数','自拍间隔'],'画质与尺寸':['选择图像区域','图像品质','图像尺寸','RAW录制'],'闪光设置':['闪光模式','闪光补偿','闪光控制'],'高级拍摄':photo.slice(27,33)};
+const details={'低速连拍':'低速连拍速度','自拍':'自拍设置','自动':'自动白平衡','选择色温':'色温','手动预设':'预设槽位','荧光灯':'荧光灯类型'};
+const display=q=>{
+ const v=val(q);
+ if(view==='quick'&&q==='图像品质')return v.replace('RAW + JPEG ','RAW + ');
+ if(view==='quick'&&q==='AF区域模式')return v.replace('区域AF','').replace('AF','');
+ if(view==='quick'&&q==='释放模式'&&v==='高速连拍（延长）')return '高速延长';
+ if(q==='释放模式'&&v==='低速连拍')return 'CL · '+val('低速连拍速度');
+ if(q==='释放模式'&&v==='自拍')return val('自拍延迟')+' / '+val('自拍张数');
+ if(q==='白平衡'&&v==='选择色温')return val('色温');
+ if(q==='白平衡'&&v==='自动')return '自动 '+values['自动白平衡'];
+ if(q==='白平衡'&&v==='手动预设')return val('预设槽位');
+ if(q==='ISO感光度设定')return val('自动 ISO')==='开启'?'自动':'ISO '+val('ISO');
+ return v==='›'&&!sections[q]&&!tabs.includes(q)?'原厂 ›':v
+};
 const icons=[
  '<path d="M3 11h8l3-5h12l3 5h8v22H3z"/><circle cx="20" cy="22" r="8"/>',
  '<rect x="4" y="6" width="32" height="28" rx="2"/><path d="M4 12h32M4 28h32M12 6v6M20 6v6M28 6v6M12 28v6M20 28v6M28 28v6"/>',
@@ -188,53 +247,73 @@ const icons=[
  '<rect x="3" y="6" width="34" height="25" rx="2"/><path d="M14 36h12M20 31v5M3 18h34M20 6v25"/>',
  '<circle cx="15" cy="23" r="11"/><path d="M28 3q0 10 9 10-9 0-9 9 0-9-9-9 9 0 9-10zM8 23a7 7 0 0 0 7 7"/>',
  '<path d="M4 9h8m6 0h18M4 20h19m6 0h7M4 31h6m6 0h20"/><circle cx="15" cy="9" r="3"/><circle cx="26" cy="20" r="3"/><circle cx="13" cy="31" r="3"/>'];
+const photoState=values,videoState={...values};
 let view='live',pos=0,group=0,tab=1,stockRow=0,stack=[],field='',flash,hold=null;
-const val=q=>q==='胶片选择'?films[index][0]:q==='取景信息'?(clean?'隐藏':'显示'):options[q]?.[values[q]||0]||'›';
-const quick=['ISO','白平衡','对焦模式','图像品质','构图线','胶片选择'];
+const state=()=>viewFromVideo()?videoState:photoState;
+const val=q=>q==='胶片选择'?films[index][0]:q==='取景信息'?(clean?'隐藏':'显示'):options[q]?.[state()[q]||0]||'›';
+const quick=['设定优化校准','白平衡','图像品质','图像尺寸','闪光模式','测光','Wi-Fi连接','动态D-Lighting','释放模式','减震','AF区域模式','对焦模式'];
+function reveal(){
+ let selected=page.querySelector('.scroller .sel');
+ if(selected){let list=selected.parentNode;list.scrollTop=Math.max(0,selected.getBoundingClientRect().top-list.getBoundingClientRect().top-list.clientHeight/2+selected.offsetHeight/2)}
+}
 function paint(){
  const strength=parseInt(val('滤镜强度'))/100;
  const tint=films[index][1].replace(/([a-z-]+)\(([\d.]+)(deg)?\)/g,(_,f,v,u)=>{
  const base=['saturate','brightness','contrast'].includes(f)?1:0;
  return f+'('+(base+(+v-base)*strength)+(u||'')+')'});
  src.style.filter=(index?tint+' ':'')+'brightness('+Math.pow(1.15,Number(val('亮度').replace('−','-')))+')';
+ $('status').textContent=[val('释放模式')==='单张'?'':display('释放模式'),val('白平衡')==='自动'&&values['自动白平衡']===1?'':display('白平衡'),val('静音拍摄')==='开启'?'静音':'',val('自动 ISO')==='开启'?'ISO AUTO':''].filter(Boolean).join('　');
  $('grid').hidden=val('构图线')==='关闭';
  $('info').lastElementChild.textContent='ƒ/'+val('光圈')+'　　 '+val('快门')+'　　 ISO '+val('ISO')+(values['曝光补偿']===3?'':'　'+val('曝光补偿'));
 }
 function note(msg){clearTimeout(flash);$('toast').textContent=msg;$('toast').hidden=false;flash=setTimeout(()=>$('toast').hidden=true,1150)}
 function help(){hint.textContent=view==='live'?'短按 MENU 打开极简菜单　·　长按 0.6 秒进入原厂菜单　·　Fn1 选滤镜':
- view==='stock'?'左右切换标签　·　上下选择　·　OK 进入　·　半按快门回取景':
+ view==='quick'?'上下左右选择　·　OK 进入　·　标有「原厂」的项目显示操作路径':view==='stock'?'左右切换标签　·　上下选择　·　OK 进入　·　半按快门回取景':
  '方向键或拨轮选择　·　OK 确认　·　↩ 返回　·　半按快门回取景'}
 function home(){cancelHold();stack=[];view='live';pos=0;drag=null;visible(false);render()}
-function enter(next,p=0){stack.push({view,pos,field});view=next;pos=p;visible(false);render()}
+function enter(next,p=0,name=field){stack.push({view,pos,field});field=name;view=next;pos=p;visible(false);render()}
 function back(){
  if(view==='live'||!stack.length)return home();
  let prev=stack.pop();view=prev.view;pos=prev.pos;field=prev.field;render()
 }
-function choices(){return view==='stock'?rows[tab]:view==='group'?groups[group]:view==='edit'?options[field]:view==='quick'?quick:[]}
+function viewFromVideo(){return tab===2&&(view==='stock'||stack.some(x=>x.view==='stock'))}
+function choices(){return view==='sub'?sections[field]:view==='stock'?rows[tab]:view==='group'?groups[group]:view==='edit'?options[field]:view==='quick'?quick:[]}
 function edit(q){
  if(q==='胶片选择'){home();visible(true);return}
- if(!options[q]){note(q+' · 仅示意');return}
- field=q;enter('edit',options[q].indexOf(val(q)))
+ if(tabs.includes(q)){tab=tabs.indexOf(q);stockRow=0;enter('stock');return}
+ if(sections[q]){enter('sub',0,q);return}
+ if(!options[q]){enter('native',0,q);return}
+ enter('edit',options[q].indexOf(val(q)),q)
 }
 function btn(i,label,cls='item'){return '<button data-pos="'+i+'" class="'+cls+(i===pos?' sel':'')+'">'+label+'</button>'}
 function render(){
  $('focus').hidden=$('toast').hidden=true;page.hidden=view==='live';page.innerHTML='';help();paint();
- $('mode').textContent=({live:'实时取景',root:'极简菜单',group:categories[group],stock:'原厂菜单 · 示意',quick:'快捷设置',edit:field,play:'回放示意'})[view];
+ $('mode').textContent=({live:'实时取景',root:'极简菜单',group:categories[group],stock:'原厂菜单 · 示意',quick:'快捷设置',sub:field,native:'原厂功能入口',edit:field,play:'回放示意'})[view];
  if(view==='live')return;
  let head=title=>'<div class="head"><button data-back>‹　返回</button>'+title+'<small>'+(pos+1)+' / '+choices().length+'</small></div>';
  if(view==='root'){
  page.innerHTML='<div class="exposure"><small>M</small>'+['快门','光圈','ISO'].map((q,i)=>'<button data-set="'+q+'">'+['','ƒ/','<small>ISO </small>'][i]+val(q)+'</button>').join('')+'</div><div class="tiles">'+categories.map((q,i)=>btn(i,'<svg viewBox="0 0 40 40">'+icons[i]+'</svg>'+q,'tile')).join('')+'</div><div class="foot">'+btn(6,'我的配方　·　'+val('胶片选择'),'link')+btn(7,'更多设置　›','link')+'</div>';return}
  if(view==='play'){page.innerHTML='<div class="head"><button data-back>‹　返回</button>当前画面预览　·　未保存照片</div>';let snap=document.createElement('canvas');snap.width=720;snap.height=480;snap.style.cssText='position:static;width:82%;height:auto;margin:auto';let c=snap.getContext('2d');c.filter=src.style.filter;let w=src.videoWidth||src.naturalWidth||src.width,h=src.videoHeight||src.naturalHeight||src.height,scale=Math.max(720/w,480/h);if(w&&h)c.drawImage(src,(720-w*scale)/2,(480-h*scale)/2,w*scale,h*scale);page.append(snap);return}
- let items=choices().map((q,i)=>btn(i,q+'<em>'+(view==='edit'?(q===val(field)?'✓':''):val(q))+'</em>')).join('');
+ if(view==='quick'){
+ page.innerHTML=head('照片快捷设置')+'<div class="matrix">'+quick.map((q,i)=>btn(i,q+'<strong>'+display(q)+'</strong>','cell')).join('')+'</div>';return}
+ if(view==='native'){
+ const section=field==='Wi-Fi连接'||field==='固件版本'?4:viewFromVideo()?2:photo.includes(field)?1:tab;
+ page.innerHTML='<div class="head"><button data-back>‹　返回</button>原厂功能入口</div><div class="native"><strong>'+field+'</strong><p>'+tabs[section]+'　›　'+(field==='Wi-Fi连接'?'连接至智能设备':field)+'</p>此项保留原厂操作。模拟器不会执行或写入设置。<br><a target="_blank" rel="noopener" href="https://onlinemanual.nikonimglib.com/z30/zh-cn/09-0'+(section+2)+'.html">查看尼康操作指南 ↗</a></div>';return}
+ let items=choices().map((q,i)=>btn(i,q+'<em>'+(view==='edit'?(q===val(field)?'✓　':'')+((field==='释放模式'||field==='白平衡')&&details[q]?'›':''):display(q))+'</em>')).join('');
  if(view==='stock'){
- page.innerHTML='<div class="stock"><aside>'+['▷','▣','▸','✎','⚙','✧','☰'].map((q,i)=>'<button data-tab="'+i+'" aria-label="'+tabs[i]+'" class="'+(tab===i?'active':'')+'">'+q+'</button>').join('')+'</aside><article><div class="head">'+tabs[tab]+'<small>原厂菜单示意</small></div>'+items+'</article></div>';return}
- page.innerHTML=head($('mode').textContent)+'<div style="overflow:auto;flex:1">'+items+'</div>';
- let sel=page.querySelector('.sel');if(sel&&sel.offsetTop+sel.offsetHeight>page.clientHeight)sel.parentNode.scrollTop=sel.offsetTop+sel.offsetHeight-page.clientHeight;
+ page.innerHTML='<div class="stock"><aside>'+['▷','▣','▸','✎','⚙','✧','☰'].map((q,i)=>'<button data-tab="'+i+'" aria-label="'+tabs[i]+'" class="'+(tab===i?'active':'')+'">'+q+'</button>').join('')+'</aside><article><div class="head">'+tabs[tab]+'<small>原厂示意　'+(pos+1)+' / '+choices().length+'</small></div><div class="scroller">'+items+'</div></article></div>';reveal();return}
+ page.innerHTML=head($('mode').textContent)+'<div class="scroller">'+items+'</div>';reveal()
 }
 function changeTab(i){tab=(i+tabs.length)%tabs.length;stockRow=pos=0;render()}
 function confirmItem(){
  if(view==='root'){if(pos===7)enter('stock',stockRow);else if(pos===6)edit('胶片选择');else {group=pos;enter('group')}return}
- if(view==='edit'){values[field]=pos;if(field==='取景信息')clean=!!pos;back();if(view==='live'){visible(false);note(field+'　'+val(field))}return}
+ if(view==='native')return back();
+ if(view==='edit'){
+ const q=field;state()[q]=pos;if(q==='取景信息')clean=!!pos;
+ const next=(q==='释放模式'||q==='白平衡')&&details[val(q)];
+ back();if(next){edit(next);return}
+ if(view==='live'){visible(false);note(q+'　'+val(q))}return
+ }
  if(view==='play'||view==='live')return home();
  edit(choices()[pos])
 }
@@ -247,7 +326,7 @@ function adjust(q,d){
  let i=options[q].indexOf(val(q));values[q]=Math.min(options[q].length-1,Math.max(0,i+d));paint();note(q+'　'+val(q))
 }
 function action(k){
- if(k==='half')return home();if(k==='back')return back();
+ if(k==='drive'){home();return edit('释放模式')}if(k==='half')return home();if(k==='back')return back();
  if(k==='play')return view==='live'?enter('play'):home();
  if(k==='i')return view==='live'?enter('quick'):back();
  if(view==='play')return back();
@@ -264,10 +343,12 @@ function action(k){
   return
  }
  if(k==='ok')return confirmItem();
+ if(view==='native')return;
+ if(view==='quick'){pos=(pos+d*((k==='up'||k==='down')?4:1)+12)%12;render();return}
  if(k==='disp'||k==='fn'||k==='fn2'||k==='iso'||k==='ev')return note('半按快门返回取景');
  if(view==='stock'&&(k==='left'||k==='right'))return changeTab(tab+d);
- if((view==='group'||view==='quick')&&k==='left')return back();
- if((view==='group'||view==='quick')&&k==='right')return confirmItem();
+ if((view==='group'||view==='sub')&&k==='left')return back();
+ if((view==='group'||view==='sub')&&k==='right')return confirmItem();
  if(view==='root'&&!wheel&&(k==='down'||k==='up')){
   pos=(k==='down'?[3,4,5,6,6,7,0,2]:[6,6,7,0,1,2,3,5])[pos]
  }else{let len=view==='root'?8:choices().length;pos=(pos+d+len)%len}
@@ -294,7 +375,7 @@ menu.onpointerup=e=>end(e.pointerId);
 menu.onpointercancel=menu.onlostpointercapture=e=>{if(hold?.id===e.pointerId)cancelHold()};
 menu.oncontextmenu=e=>e.preventDefault();
 menu.onclick=e=>{if(!e.detail&&!hold&&e.pointerType===undefined){begin('a11y');end('a11y')}};
-const keymap={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',Enter:'ok',Escape:'back',Space:'half',KeyF:'fn',KeyI:'i',KeyD:'disp'};
+const keymap={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',Enter:'ok',Escape:'back',Space:'half',KeyR:'drive',KeyF:'fn',KeyI:'i',KeyD:'disp'};
 document.onkeydown=e=>{
  if(e.code==='KeyM'){e.preventDefault();if(!e.repeat)begin('m');return}
  if(keymap[e.code]){e.preventDefault();if(!e.repeat||e.code.startsWith('Arrow'))action(keymap[e.code])}
