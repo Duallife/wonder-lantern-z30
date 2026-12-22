@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Z 30 · 实时取景</title>
+<title>Z 30 · 操控模拟器</title>
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-content:center;background:#121314;color:#ececec;font:15px 'Segoe UI','Microsoft YaHei',sans-serif}
 main{width:min(94vw,114vh,990px);container-type:inline-size}
@@ -24,16 +24,57 @@ canvas,video,img,.shade{position:absolute;inset:0;width:100%;height:100%;object-
 #focus{position:absolute;border:.22cqw solid white;box-shadow:0 0 2px #222;width:7%;aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none}
 footer button{border:1px solid #515151;border-radius:5px;padding:.6cqw 1.5cqw}
 @media(max-width:620px){footer span{font-size:0}footer span:before{content:'左侧上下滑动';font-size:12px}}
+main{width:min(96vw,88svh,880px);--gold:#ffbd55}header{margin:1.5cqw 0}header span{letter-spacing:.15em}body{background:radial-gradient(ellipse at top,#303135,#101113 80%)}section{box-shadow:0 0 0 1px #373737,0 0 0 .75cqw #090a0b;border-radius:1cqw}
+#page{position:absolute;inset:0;background:#090a0b;color:#eee;font-size:3cqw;display:flex;flex-direction:column}
+#page button{touch-action:manipulation}#page button:hover,.gold,#page .sel{color:var(--gold)}
+.head,.foot,.item,.exposure{display:flex;align-items:center;justify-content:space-between;margin:0 4cqw}
+.head,.foot{height:9cqw;border-bottom:1px solid #383838;font-size:2.7cqw}.foot{border:0;border-top:1px solid #383838;color:#bbb}
+.exposure{font:300 5cqw 'Segoe UI',sans-serif;height:12cqw;border-bottom:1px solid #383838}
+.exposure small{font:2.2cqw 'Segoe UI';color:#bbb}.tiles{flex:1;display:grid;grid-template-columns:repeat(3,1fr);padding:1.5cqw 2cqw}
+.tiles button{display:grid;place-content:center;justify-items:center;gap:1.3cqw;font-size:2.8cqw;letter-spacing:.07em}
+.tiles svg{width:7cqw;height:7cqw;stroke:currentColor;stroke-width:1.35;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.item{height:8.9cqw;border-bottom:1px solid #262729;text-align:left}.item em{font-style:normal;color:#aaa}.item.sel em{color:inherit}
+#page .item.sel:before{content:"";position:absolute;left:1.6cqw;width:.38cqw;height:3.5cqw;background:var(--gold)}
+#page .stock{display:flex;height:100%;background:#080808}.stock aside{width:12%;background:#262626;display:grid;grid-template-rows:repeat(7,1fr)}
+.stock aside button{font-size:3.4cqw;color:#bbb}.stock aside .active{background:#eee;color:black}.stock article{flex:1}.stock .head{background:#303338;border-bottom:2px solid #d9c65b;padding:0 2cqw;margin:0}
+.stock .item{width:100%;padding:0 2cqw;margin:0;height:8cqw}#page .stock .sel{color:#090909;background:#f5ce47}.stock .sel:before{display:none}
+#toast{position:absolute;top:4%;left:50%;transform:translateX(-50%);color:white;font-size:2.6cqw;background:#101010ba;padding:.8cqw 2cqw;border-radius:.5cqw;pointer-events:none}
+#grid{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent 33.2%,#fff8 33.3%,transparent 33.45%,transparent 66.5%,#fff8 66.65%,transparent 66.8%),linear-gradient(0deg,transparent 33.2%,#fff8 33.3%,transparent 33.45%,transparent 66.5%,#fff8 66.65%,transparent 66.8%)}
+#keys{margin-top:2cqw;border-radius:1.6cqw;background:linear-gradient(#292b2d,#1b1c1e);box-shadow:inset 0 1px #505154,0 5px 15px #0005;display:grid;grid-template-columns:1fr 23% 1fr;gap:3cqw;align-items:center;padding:2cqw 3cqw;user-select:none;touch-action:none}
+.group{display:grid;grid-template-columns:repeat(3,1fr);gap:1.6cqw;align-items:center}
+#keys button{font:bold 2cqw 'Segoe UI','Microsoft YaHei',sans-serif;min-height:6.6cqw;letter-spacing:.035em;border-radius:4cqw;background:linear-gradient(#393b3e,#1c1d1f);box-shadow:0 .38cqw .6cqw #000,inset 0 .18cqw #5e6063,0 0 0 .24cqw #111;color:#eee;position:relative}
+#keys button:active,#keys .down{box-shadow:inset 0 .3cqw .7cqw #000;color:var(--gold)}
+#keys #menu{grid-column:span 2;overflow:hidden}#menu.down:after{content:'';position:absolute;bottom:.3cqw;left:8%;height:.44cqw;background:var(--gold);animation:hold .6s linear forwards}@keyframes hold{from{width:0}to{width:84%}}
+.wheel{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;background:repeating-linear-gradient(90deg,#191a1c 0 .35cqw,#414244 .36cqw .58cqw);box-shadow:inset 0 0 1.1cqw #000;border-radius:1cqw}
+.wheel span{flex:none;background:#161719;padding:.4cqw 1.2cqw;font-size:1.8cqw;color:#ccc}
+#keys .wheel button{width:8cqw;border-radius:1cqw;min-height:5.4cqw;font-size:3cqw}
+.pad{aspect-ratio:1;border-radius:50%;display:grid;grid-template-columns:repeat(3,1fr);background:radial-gradient(#111 30%,#28292b 32%,#353638 64%,#171719 68%);box-shadow:0 .4cqw .7cqw #050505,inset 0 .2cqw .4cqw #666}
+#keys .pad button:not(#ok){background:none;box-shadow:none;color:#ccc}#keys #half{grid-column:span 2;font-size:1.9cqw}
+#keys #menu,#keys #half{color:var(--gold)}#hint{font-size:clamp(11px,1.7cqw,16px);color:#bbb;text-align:center;margin:1.6cqw 0;min-height:1.5em}
+@media(max-width:540px){#keys{padding:3cqw 1cqw;gap:2cqw;grid-template-columns:1fr 26% 1fr}#keys button,#keys #half{min-height:8.5cqw;font-size:2.4cqw}.group{gap:2cqw 1cqw}#keys .wheel button{min-height:7cqw}.wheel span{font-size:2.3cqw}}
 </style>
 <main>
-<header><b>Z 30</b><span>实时取景</span><button id="demo">示例</button><label for="file">本地照片</label><input id="file" type="file" accept="image/*" hidden><button id="cam">开启摄像头</button></header>
+<header><b>Z 30</b><span id="mode">实时取景</span><button id="demo">示例</button><label for="file">本地照片</label><input id="file" type="file" accept="image/*" hidden><button id="cam">开启摄像头</button></header>
 <section id="screen" aria-label="左侧上下滑动切换滤镜">
 <canvas width="1440" height="960"></canvas><img hidden alt="本地照片"><video autoplay playsinline muted hidden></video>
-<div class="shade"></div><div id="focus" hidden></div>
+<div id="grid" hidden></div><div class="shade"></div><div id="focus" hidden></div>
 <div id="rail"><div id="list" aria-live="polite"></div></div>
 <div id="info"><button id="trigger"></button><div>ƒ/2.8　　 1/250　　 ISO 200</div></div>
+<div id="page" hidden></div><div id="toast" hidden></div>
 </section>
-<footer><span id="hint">左侧上下滑动或滚轮切换滤镜　·　曝光参数为示意</span><button id="fn">Fn</button><button id="disp">DISP</button><button id="half">半按快门</button></footer>
+<div id="keys">
+<div class="group">
+<div class="wheel" data-wheel="rear"><button data-k="rear-" aria-label="后拨轮减">‹</button><span>后拨轮</span><button data-k="rear+" aria-label="后拨轮加">›</button></div>
+<button id="menu" title="短按打开极简菜单，长按 0.6 秒进入原厂菜单">MENU</button><button data-k="i">i</button>
+<button data-k="fn" id="fn">Fn1</button><button data-k="fn2">Fn2</button><button id="disp" data-k="disp">DISP</button>
+</div>
+<div class="pad"><button style="grid-column:2" data-k="up" aria-label="上">▲</button><button style="grid-column:1" data-k="left" aria-label="左">◀</button><button data-k="ok" id="ok">OK</button><button data-k="right" aria-label="右">▶</button><button style="grid-column:2" data-k="down" aria-label="下">▼</button></div>
+<div class="group">
+<div class="wheel" data-wheel="front"><button data-k="front-" aria-label="前拨轮减">‹</button><span>前拨轮</span><button data-k="front+" aria-label="前拨轮加">›</button></div>
+<button data-k="iso">ISO</button><button data-k="ev">±</button><button data-k="play" aria-label="回放">▷</button>
+<button data-k="back" aria-label="返回">↩</button><button data-k="half" id="half">半按快门</button>
+</div></div>
+<div id="hint"></div>
 </main>
 <script>
 const $=id=>document.getElementById(id), box=$('screen'),rail=$('rail'),list=$('list');
@@ -68,7 +109,7 @@ landscape();
 const films=[['原色','none'],['Portra 400','sepia(.17) saturate(.89) brightness(1.08) contrast(.94)'],['Gold 200','sepia(.45) saturate(1.48) contrast(1.08)'],['Classic C.','saturate(.6) contrast(1.18)'],['Acros','grayscale(1) contrast(1.26)'],['夜色','hue-rotate(16deg) brightness(.8) saturate(1.45)']];
 let index=1,clean=false,timer,focusTimer,drag=null,src=canvas,request=0;
 function apply(){
- src.style.filter=films[index][1];$('trigger').textContent=films[index][0];
+ paint();$('trigger').textContent=films[index][0];
  list.replaceChildren(...[-1,0,1].map(d=>{let b=document.createElement('button');b.tabIndex=-1;b.textContent=films[index+d]?.[0]||'';b.className=!d?'current':b.textContent?'':'empty';return b}));
 }
 function visible(open){
@@ -78,9 +119,6 @@ function visible(open){
 }
 function step(d){index=Math.max(0,Math.min(films.length-1,index+d));apply();visible(true)}
 function toggle(){visible(!rail.classList.contains('open'))}
-$('fn').onclick=$('trigger').onclick=toggle;
-$('disp').onclick=()=>{clean=!clean;visible(false);$('focus').hidden=true};
-$('half').onclick=()=>visible(false);
 rail.onpointerdown=e=>{
  if(drag)return;
  drag={id:e.pointerId,y:e.clientY,open:rail.classList.contains('open'),moved:false};
@@ -101,13 +139,12 @@ rail.onpointercancel=()=>{drag=null;visible(false)};
 let last=-Infinity;
 rail.onwheel=e=>{e.preventDefault();if(e.timeStamp-last>100){step(Math.sign(e.deltaY));last=e.timeStamp}};
 box.onpointerdown=e=>{
- if(rail.contains(e.target)||e.target.closest('button'))return;
+ if(view!=='live'||rail.contains(e.target)||e.target.closest('button'))return;
  if(rail.classList.contains('open'))return visible(false);
  let f=$('focus');f.style.left=e.clientX-box.getBoundingClientRect().left+'px';f.style.top=e.clientY-box.getBoundingClientRect().top+'px';f.hidden=false;clearTimeout(focusTimer);focusTimer=setTimeout(()=>f.hidden=true,700)
 };
-document.onkeydown=e=>{if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();step(e.key==='ArrowDown'?1:-1)}if(e.key==='Escape')visible(false)};
 function stop(){request++;video.srcObject?.getTracks().forEach(t=>t.stop());video.srcObject=null;$('cam').textContent='开启摄像头'}
-function show(el){src.hidden=true;src=el;el.hidden=false;apply();visible(false);$('hint').textContent='左侧上下滑动或滚轮切换滤镜　·　曝光参数为示意'}
+function show(el){home();src.hidden=true;src=el;el.hidden=false;apply();visible(false);help()}
 $('demo').onclick=()=>{stop();show(canvas)};
 $('file').onchange=async e=>{
  let file=e.target.files[0];if(!file)return;
@@ -124,6 +161,145 @@ $('cam').onclick=async()=>{
  video.srcObject=stream;show(video);$('cam').textContent='关闭摄像头'}
  catch{$('hint').textContent='摄像头不可用，可选择本地照片预览'}
 };
-window.addEventListener('pagehide',stop);apply();visible(true)
+const page=$('page'),menu=$('menu'),hint=$('hint');
+const options={
+ '光圈':['1.8','2','2.8','4','5.6','8','11','16'],'快门':['1/30','1/60','1/125','1/250','1/500','1/1000','1/2000'],
+ ISO:['100','200','400','800','1600','3200'],'曝光补偿':['−1','−0.7','−0.3','0','+0.3','+0.7','+1'],
+ '图像品质':['RAW + JPEG','RAW','JPEG 精细'],'释放模式':['单张','低速连拍','高速连拍','自拍'],
+ '白平衡':['自动','日光','阴天','白炽灯'],'滤镜强度':['25%','50%','75%','100%'],'对焦模式':['AF-S','AF-C','MF'],
+ 'AF 区域':['单点','宽区域','自动区域'],'眼部侦测':['开启','关闭'],'构图线':['关闭','三分线'],'取景信息':['显示','隐藏'],
+ '颗粒':['关闭','弱','中','强'],'柔焦':['关闭','白柔','黑柔'],'日期水印':['关闭','橙色','白色'],
+ '快门声音':['开启','关闭'],'待机时间':['10 秒','30 秒','1 分钟'],'亮度':['−1','0','+1'],'静音拍摄':['关闭','开启'],
+ '画面尺寸':['4K 30p','1080 60p'],'麦克风':['自动','手动','关闭'],'图像查看':['关闭','开启'],'旋转至竖直方向':['开启','关闭'],
+ 'Fn2 按钮':['对焦模式','白平衡','构图线'],'照片减轻闪烁':['关闭','开启']
+};
+const values={'光圈':2,'快门':3,ISO:1,'曝光补偿':3,'滤镜强度':3,'亮度':1};
+const categories=['拍摄设置','胶片色彩','对焦设置','显示设置','图像效果','系统设置'];
+const groups=[
+ ['图像品质','释放模式','ISO','曝光补偿','静音拍摄'],
+ ['胶片选择','滤镜强度','白平衡'],['对焦模式','AF 区域','眼部侦测'],
+ ['构图线','取景信息','亮度'],['颗粒','柔焦','日期水印'],['快门声音','待机时间','Fn2 按钮']];
+const tabs=['播放菜单','照片拍摄菜单','视频拍摄菜单','自定义设定菜单','设定菜单','润饰菜单','我的菜单'];
+const rows=[['图像查看','旋转至竖直方向'],['图像品质','ISO','白平衡','对焦模式','AF 区域','静音拍摄','照片减轻闪烁'],['画面尺寸','麦克风'],['Fn2 按钮','构图线'],['亮度','待机时间','快门声音','固件版本'],['裁切','调整尺寸'],['白平衡','图像品质','ISO']];
+const icons=[
+ '<path d="M3 11h8l3-5h12l3 5h8v22H3z"/><circle cx="20" cy="22" r="8"/>',
+ '<rect x="4" y="6" width="32" height="28" rx="2"/><path d="M4 12h32M4 28h32M12 6v6M20 6v6M28 6v6M12 28v6M20 28v6M28 28v6"/>',
+ '<path d="M5 15V5h10M25 5h10v10M35 25v10H25M15 35H5V25"/><circle cx="20" cy="20" r="7"/>',
+ '<rect x="3" y="6" width="34" height="25" rx="2"/><path d="M14 36h12M20 31v5M3 18h34M20 6v25"/>',
+ '<circle cx="15" cy="23" r="11"/><path d="M28 3q0 10 9 10-9 0-9 9 0-9-9-9 9 0 9-10zM8 23a7 7 0 0 0 7 7"/>',
+ '<path d="M4 9h8m6 0h18M4 20h19m6 0h7M4 31h6m6 0h20"/><circle cx="15" cy="9" r="3"/><circle cx="26" cy="20" r="3"/><circle cx="13" cy="31" r="3"/>'];
+let view='live',pos=0,group=0,tab=1,stockRow=0,stack=[],field='',flash,hold=null;
+const val=q=>q==='胶片选择'?films[index][0]:q==='取景信息'?(clean?'隐藏':'显示'):options[q]?.[values[q]||0]||'›';
+const quick=['ISO','白平衡','对焦模式','图像品质','构图线','胶片选择'];
+function paint(){
+ const strength=parseInt(val('滤镜强度'))/100;
+ const tint=films[index][1].replace(/([a-z-]+)\(([\d.]+)(deg)?\)/g,(_,f,v,u)=>{
+ const base=['saturate','brightness','contrast'].includes(f)?1:0;
+ return f+'('+(base+(+v-base)*strength)+(u||'')+')'});
+ src.style.filter=(index?tint+' ':'')+'brightness('+Math.pow(1.15,Number(val('亮度').replace('−','-')))+')';
+ $('grid').hidden=val('构图线')==='关闭';
+ $('info').lastElementChild.textContent='ƒ/'+val('光圈')+'　　 '+val('快门')+'　　 ISO '+val('ISO')+(values['曝光补偿']===3?'':'　'+val('曝光补偿'));
+}
+function note(msg){clearTimeout(flash);$('toast').textContent=msg;$('toast').hidden=false;flash=setTimeout(()=>$('toast').hidden=true,1150)}
+function help(){hint.textContent=view==='live'?'短按 MENU 打开极简菜单　·　长按 0.6 秒进入原厂菜单　·　Fn1 选滤镜':
+ view==='stock'?'左右切换标签　·　上下选择　·　OK 进入　·　半按快门回取景':
+ '方向键或拨轮选择　·　OK 确认　·　↩ 返回　·　半按快门回取景'}
+function home(){cancelHold();stack=[];view='live';pos=0;drag=null;visible(false);render()}
+function enter(next,p=0){stack.push({view,pos,field});view=next;pos=p;visible(false);render()}
+function back(){
+ if(view==='live'||!stack.length)return home();
+ let prev=stack.pop();view=prev.view;pos=prev.pos;field=prev.field;render()
+}
+function choices(){return view==='stock'?rows[tab]:view==='group'?groups[group]:view==='edit'?options[field]:view==='quick'?quick:[]}
+function edit(q){
+ if(q==='胶片选择'){home();visible(true);return}
+ if(!options[q]){note(q+' · 仅示意');return}
+ field=q;enter('edit',options[q].indexOf(val(q)))
+}
+function btn(i,label,cls='item'){return '<button data-pos="'+i+'" class="'+cls+(i===pos?' sel':'')+'">'+label+'</button>'}
+function render(){
+ $('focus').hidden=$('toast').hidden=true;page.hidden=view==='live';page.innerHTML='';help();paint();
+ $('mode').textContent=({live:'实时取景',root:'极简菜单',group:categories[group],stock:'原厂菜单 · 示意',quick:'快捷设置',edit:field,play:'回放示意'})[view];
+ if(view==='live')return;
+ let head=title=>'<div class="head"><button data-back>‹　返回</button>'+title+'<small>'+(pos+1)+' / '+choices().length+'</small></div>';
+ if(view==='root'){
+ page.innerHTML='<div class="exposure"><small>M</small>'+['快门','光圈','ISO'].map((q,i)=>'<button data-set="'+q+'">'+['','ƒ/','<small>ISO </small>'][i]+val(q)+'</button>').join('')+'</div><div class="tiles">'+categories.map((q,i)=>btn(i,'<svg viewBox="0 0 40 40">'+icons[i]+'</svg>'+q,'tile')).join('')+'</div><div class="foot">'+btn(6,'我的配方　·　'+val('胶片选择'),'link')+btn(7,'更多设置　›','link')+'</div>';return}
+ if(view==='play'){page.innerHTML='<div class="head"><button data-back>‹　返回</button>当前画面预览　·　未保存照片</div>';let snap=document.createElement('canvas');snap.width=720;snap.height=480;snap.style.cssText='position:static;width:82%;height:auto;margin:auto';let c=snap.getContext('2d');c.filter=src.style.filter;let w=src.videoWidth||src.naturalWidth||src.width,h=src.videoHeight||src.naturalHeight||src.height,scale=Math.max(720/w,480/h);if(w&&h)c.drawImage(src,(720-w*scale)/2,(480-h*scale)/2,w*scale,h*scale);page.append(snap);return}
+ let items=choices().map((q,i)=>btn(i,q+'<em>'+(view==='edit'?(q===val(field)?'✓':''):val(q))+'</em>')).join('');
+ if(view==='stock'){
+ page.innerHTML='<div class="stock"><aside>'+['▷','▣','▸','✎','⚙','✧','☰'].map((q,i)=>'<button data-tab="'+i+'" aria-label="'+tabs[i]+'" class="'+(tab===i?'active':'')+'">'+q+'</button>').join('')+'</aside><article><div class="head">'+tabs[tab]+'<small>原厂菜单示意</small></div>'+items+'</article></div>';return}
+ page.innerHTML=head($('mode').textContent)+'<div style="overflow:auto;flex:1">'+items+'</div>';
+ let sel=page.querySelector('.sel');if(sel&&sel.offsetTop+sel.offsetHeight>page.clientHeight)sel.parentNode.scrollTop=sel.offsetTop+sel.offsetHeight-page.clientHeight;
+}
+function changeTab(i){tab=(i+tabs.length)%tabs.length;stockRow=pos=0;render()}
+function confirmItem(){
+ if(view==='root'){if(pos===7)enter('stock',stockRow);else if(pos===6)edit('胶片选择');else {group=pos;enter('group')}return}
+ if(view==='edit'){values[field]=pos;if(field==='取景信息')clean=!!pos;back();if(view==='live'){visible(false);note(field+'　'+val(field))}return}
+ if(view==='play'||view==='live')return home();
+ edit(choices()[pos])
+}
+page.onclick=e=>{
+ let b=e.target.closest('button');if(!b)return;let d=b.dataset;
+ if('back' in d)return back();if('tab' in d)return changeTab(+d.tab);
+ if(d.set)return edit(d.set);pos=+d.pos;if(view==='stock')stockRow=pos;confirmItem()
+};
+function adjust(q,d){
+ let i=options[q].indexOf(val(q));values[q]=Math.min(options[q].length-1,Math.max(0,i+d));paint();note(q+'　'+val(q))
+}
+function action(k){
+ if(k==='half')return home();if(k==='back')return back();
+ if(k==='play')return view==='live'?enter('play'):home();
+ if(k==='i')return view==='live'?enter('quick'):back();
+ if(view==='play')return back();
+ let wheel=/^(front|rear)/.test(k),d=k==='up'||k==='left'||k.endsWith('-')?-1:1;
+ if(view==='live'){
+  if(k==='fn')return toggle();
+  if(k==='disp'){clean=!clean;visible(false);$('focus').hidden=true;return}
+  if(k==='fn2'||k==='iso'||k==='ev')return edit(({fn2:val('Fn2 按钮'),iso:'ISO',ev:'曝光补偿'})[k]);
+  if(k==='ok')return visible(false);
+  if(rail.classList.contains('open')){
+   if(k.startsWith('front')||k==='left'||k==='right'){adjust('滤镜强度',d);visible(true)}else step(d)
+  }else if(wheel)adjust(k.startsWith('front')?'光圈':'快门',d);
+  else if(k==='up'||k==='down')step(d);else adjust('曝光补偿',d);
+  return
+ }
+ if(k==='ok')return confirmItem();
+ if(k==='disp'||k==='fn'||k==='fn2'||k==='iso'||k==='ev')return note('半按快门返回取景');
+ if(view==='stock'&&(k==='left'||k==='right'))return changeTab(tab+d);
+ if((view==='group'||view==='quick')&&k==='left')return back();
+ if((view==='group'||view==='quick')&&k==='right')return confirmItem();
+ if(view==='root'&&!wheel&&(k==='down'||k==='up')){
+  pos=(k==='down'?[3,4,5,6,6,7,0,2]:[6,6,7,0,1,2,3,5])[pos]
+ }else{let len=view==='root'?8:choices().length;pos=(pos+d+len)%len}
+ if(view==='stock')stockRow=pos;render()
+}
+$('keys').onclick=e=>{let b=e.target.closest('[data-k]');if(b)action(b.dataset.k)};
+document.querySelectorAll('.wheel').forEach(el=>el.onwheel=e=>{e.preventDefault();action(el.dataset.wheel+(e.deltaY>0?'+':'-'))});
+const LONG=600;
+function cancelHold(){clearTimeout(hold?.timer);hold=null;menu.classList.remove('down')}
+function fireLong(){if(!hold||hold.fired)return;hold.fired=true;enter('stock',stockRow)}
+function begin(id){
+ if(hold)return;
+ hold={id,start:performance.now(),fired:false,live:view==='live'};menu.classList.add('down');
+ if(hold.live)hold.timer=setTimeout(fireLong,LONG)
+}
+function end(id){
+ if(!hold||hold.id!==id)return;
+ if(hold.live&&performance.now()-hold.start>=LONG)fireLong();
+ let fired=hold.fired;cancelHold();
+ if(!fired){if(view==='live')enter('root');else home()}
+}
+menu.onpointerdown=e=>{if(e.button!==0||hold)return;menu.setPointerCapture(e.pointerId);begin(e.pointerId)};
+menu.onpointerup=e=>end(e.pointerId);
+menu.onpointercancel=menu.onlostpointercapture=e=>{if(hold?.id===e.pointerId)cancelHold()};
+menu.oncontextmenu=e=>e.preventDefault();
+menu.onclick=e=>{if(!e.detail&&!hold&&e.pointerType===undefined){begin('a11y');end('a11y')}};
+const keymap={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',Enter:'ok',Escape:'back',Space:'half',KeyF:'fn',KeyI:'i',KeyD:'disp'};
+document.onkeydown=e=>{
+ if(e.code==='KeyM'){e.preventDefault();if(!e.repeat)begin('m');return}
+ if(keymap[e.code]){e.preventDefault();if(!e.repeat||e.code.startsWith('Arrow'))action(keymap[e.code])}
+};
+document.onkeyup=e=>{if(e.code==='KeyM')end('m')};
+window.addEventListener('blur',cancelHold);
+window.addEventListener('pagehide',()=>{cancelHold();stop()});apply();home()
 </script></html>
-
